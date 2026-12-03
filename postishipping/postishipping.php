@@ -322,6 +322,7 @@ class PostiShipping extends CarrierModule
             'POSTISHIPPING_CHECKOUT_PICKUP_LIMIT',
             'POSTISHIPPING_CHECKOUT_SHOW_TYPE',
             'POSTISHIPPING_CHECKOUT_PP_TYPE',
+            'POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS',
             'POSTISHIPPING_LATEST_VERSION',
             'POSTISHIPPING_LATEST_VERSION_URL',
             'POSTISHIPPING_LATEST_CHANGELOG',
@@ -708,6 +709,8 @@ class PostiShipping extends CarrierModule
                 $showAs = 'menu';
             }
             Configuration::updateValue('POSTISHIPPING_CHECKOUT_SHOW_TYPE', $showAs);
+
+            Configuration::updateValue('POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS', (int) Tools::getValue('POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS', 1));
 
             $allowedPpTypes = ['PRIVATE_LOCKER', 'OUTDOOR_LOCKER', 'PARCEL_LOCKER', 'PICKUP_POINT'];
             $ppTypeValues = [];
@@ -1260,6 +1263,25 @@ class PostiShipping extends CarrierModule
                         ],
                     ],
                     [
+                        'type' => 'switch',
+                        'label' => $this->trans('Show pickup point override in checkout', [], 'Modules.Postishipping.Admin'),
+                        'name' => 'POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS',
+                        'desc' => $this->trans('Allow user to use custom address for pickup point search', [], 'Modules.Postishipping.Admin'),
+                        'is_bool' => true,
+                        'values' => [
+                            [
+                                'id' => 'active_on',
+                                'value' => 1,
+                                'label' => $this->trans('Yes', [], 'Modules.Postishipping.Admin'),
+                            ],
+                            [
+                                'id' => 'active_off',
+                                'value' => 0,
+                                'label' => $this->trans('No', [], 'Modules.Postishipping.Admin'),
+                            ],
+                        ],
+                    ],
+                    [
                         'type' => 'checkbox',
                         'label' => $this->trans('Pickup points type', [], 'Modules.Postishipping.Admin'),
                         'name' => 'POSTISHIPPING_CHECKOUT_PP_TYPE',
@@ -1667,6 +1689,7 @@ class PostiShipping extends CarrierModule
         $values = [
             'POSTISHIPPING_CHECKOUT_PICKUP_LIMIT' => Tools::getValue('POSTISHIPPING_CHECKOUT_PICKUP_LIMIT', Configuration::get('POSTISHIPPING_CHECKOUT_PICKUP_LIMIT') ?: 5),
             'POSTISHIPPING_CHECKOUT_SHOW_TYPE' => Tools::getValue('POSTISHIPPING_CHECKOUT_SHOW_TYPE', Configuration::get('POSTISHIPPING_CHECKOUT_SHOW_TYPE') ?: 'menu'),
+            'POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS' => Tools::getValue('POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS', (int) $this->isCustomPickupAddressAllowed()),
         ];
 
         foreach ($savedTypes as $ppType) {
@@ -1958,6 +1981,13 @@ class PostiShipping extends CarrierModule
         return $this->configuredCarriers;
     }
 
+    public function isCustomPickupAddressAllowed(): bool
+    {
+        $value = Configuration::get('POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS');
+
+        return $value === false || (int) $value === 1;
+    }
+
     public function hookDisplayCarrierExtraContent($params)
     {
 
@@ -1994,6 +2024,7 @@ class PostiShipping extends CarrierModule
             'postiIdCarrier' => $id_carrier,
             'error' => $this->context->cookie->qaplapudoError ?? '',
             'showType' => $showType,
+            'allowCustomAddress' => $this->isCustomPickupAddressAllowed(),
         ]);
 
         $html = $this->display(__FILE__, 'views/templates/front/displayCarrierExtraContent.tpl');
@@ -2646,7 +2677,8 @@ class PostiShipping extends CarrierModule
     /** FOR AJAX calls */
     public function getPickupPoints($id_cart, $provider, $customAddress = '')
     {
-        $customAddress = trim((string) $customAddress);
+        $allowCustomAddress = $this->isCustomPickupAddressAllowed();
+        $customAddress = $allowCustomAddress ? trim((string) $customAddress) : '';
         $isCustomSearch = $customAddress !== '';
 
         if ($isCustomSearch && !Validate::isAddress($customAddress)) {
@@ -2741,6 +2773,7 @@ class PostiShipping extends CarrierModule
             'error' => '',
             'showType' => $showType,
             'isCustomSearch' => $isCustomSearch,
+            'allowCustomAddress' => $allowCustomAddress,
             'customSearchMessage' => $isCustomSearch
                 ? $this->trans('The selection of pickup points has been changed based on the address %s', ['"' . $customAddress . '"'], 'Modules.Postishipping.Front')
                 : '',

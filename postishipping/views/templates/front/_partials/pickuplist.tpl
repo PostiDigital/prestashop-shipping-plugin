@@ -19,7 +19,9 @@
         {foreach $pickupList as $pickup}
             <option value="{$pickup->pickup_point_id|escape:'html':'UTF-8'}" data-point-type="{$pickup->point_type|default:''|escape:'html':'UTF-8'}" {if $selectedId && $pickup->pickup_point_id == $selectedId}selected="selected"{/if}>{$pickup->name|escape:'html':'UTF-8'}: {$pickup->street_address|escape:'html':'UTF-8'}, {$pickup->postcode|escape:'html':'UTF-8'}, {$pickup->city|escape:'html':'UTF-8'}</option>
         {/foreach}
-        <option value="other" {if $isCustomSearch}selected="selected"{/if}>{l s='Other' d='Modules.Postishipping.Front'}</option>
+        {if $allowCustomAddress}
+            <option value="other" {if $isCustomSearch}selected="selected"{/if}>{l s='Other' d='Modules.Postishipping.Front'}</option>
+        {/if}
     </select>
 {else}
     {if $showSelectedOutside}
@@ -51,17 +53,19 @@
             </div>
         </div>
     {/foreach}
-    <div class="card postishipping-pickup mb-0 pb-0 pr-0 pl-0 {if $isCustomSearch}selected{/if}">
-        <div class="posti-radio-wrapper clearfix">
-            {$elementId = "posti_other_`$uniqueIdSuffix`"}
-            <input type="radio" name="selected_pickup_point_{$idReference}" id="{$elementId}" class="posti-radio" value="other" {if $isCustomSearch}checked="checked"{/if}/>
-            <label for="{$elementId}" class="posti-label">
-                <div>
-                    <span class="pickup-address-title">{l s='Other' d='Modules.Postishipping.Front'}</span>
-                </div>
-            </label>
+    {if $allowCustomAddress}
+        <div class="card postishipping-pickup mb-0 pb-0 pr-0 pl-0 {if $isCustomSearch}selected{/if}">
+            <div class="posti-radio-wrapper clearfix">
+                {$elementId = "posti_other_`$uniqueIdSuffix`"}
+                <input type="radio" name="selected_pickup_point_{$idReference}" id="{$elementId}" class="posti-radio" value="other" {if $isCustomSearch}checked="checked"{/if}/>
+                <label for="{$elementId}" class="posti-label">
+                    <div>
+                        <span class="pickup-address-title">{l s='Other' d='Modules.Postishipping.Front'}</span>
+                    </div>
+                </label>
+            </div>
         </div>
-    </div>
+    {/if}
 {/if}
 {if $customSearchMessage}
     <p class="posti-custom-search-info mt-1 mb-0">{$customSearchMessage|escape:'html':'UTF-8'}</p>

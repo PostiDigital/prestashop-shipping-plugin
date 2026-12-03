@@ -5,9 +5,11 @@
 
 	<div class="col-sm postishipping-list mb-1" data-postishipping-cid="{$postiIdCarrier}"></div>
 
-	<div class="col-sm postishipping-custom-address mb-1" style="display:none;" data-postishipping-custom>
-		<label for="postishipping-custom-address-{$postiIdCarrier}" class="posti-custom-title">{l s='Custom pickup address' d='Modules.Postishipping.Front'}</label>
-		<textarea id="postishipping-custom-address-{$postiIdCarrier}" class="form-control posti-custom-input" rows="2" data-postishipping-custom-input></textarea>
-		<small class="form-text text-muted">{l s='If none of your preferred pickup points are listed, fill in a custom address above and select another pickup point.' d='Modules.Postishipping.Front'}</small>
-	</div>
+	{if $allowCustomAddress}
+		<div class="col-sm postishipping-custom-address mb-1" style="display:none;" data-postishipping-custom>
+			<label for="postishipping-custom-address-{$postiIdCarrier}" class="posti-custom-title">{l s='Custom pickup address' d='Modules.Postishipping.Front'}</label>
+			<textarea id="postishipping-custom-address-{$postiIdCarrier}" class="form-control posti-custom-input" rows="2" data-postishipping-custom-input></textarea>
+			<small class="form-text text-muted">{l s='If none of your preferred pickup points are listed, fill in a custom address above and select another pickup point.' d='Modules.Postishipping.Front'}</small>
+		</div>
+	{/if}
 </div>

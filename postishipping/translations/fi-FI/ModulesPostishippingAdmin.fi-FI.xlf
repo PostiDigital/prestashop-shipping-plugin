@@ -930,6 +930,14 @@
         <source>A new version %version% is available. Go to [1]module settings[/1] to update.</source>
         <target>Uusi versio %version% on saatavilla. Siirry [1]moduulin asetuksiin[/1] päivittääksesi.</target>
       </trans-unit>
+      <trans-unit id="ea57ab9a850c86e13931278604d4e275">
+        <source>Show pickup point override in checkout</source>
+        <target>Näytä noutopisteen ohitus kassalla</target>
+      </trans-unit>
+      <trans-unit id="3c7954a6512c753ba0ca141c73fb98e0">
+        <source>Allow user to use custom address for pickup point search</source>
+        <target>Salli käyttäjän käyttää mukautettua osoitetta noutopisteiden hakuun</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>
