@@ -153,11 +153,20 @@ class PostiApi
         return $data;
     }
 
-    public function getPickupPointsByAddress($serviceProvider, $address, $limit = 5, $type = null)
+    public function getPickupPointsByAddressText($serviceProvider, $address, $limit = 5, $type = null)
     {
         $this->authenticate();
 
         $data = $this->client->searchPickupPointsByText($address, $serviceProvider, (int) $limit, $type);
+
+        return $data;
+    }
+
+    public function getPickupPointsByAddress($serviceProvider, $postcode, $streetAddress, $country, $limit = 5, $type = null)
+    {
+        $this->authenticate();
+
+        $data = $this->client->searchPickupPoints($postcode, $streetAddress, $country, $serviceProvider, (int) $limit, $type);
 
         return $data;
     }

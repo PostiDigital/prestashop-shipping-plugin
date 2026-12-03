@@ -108,3 +108,14 @@ document.addEventListener('change', function (ev) {
     POSTISHIPPING_ADMIN.renderAdditionalServices(data, ev.target.parentElement);
     POSTISHIPPING_ADMIN.updateAvailableCountries(data);
 });
+document.addEventListener('DOMContentLoaded', function () {
+    const pickupLimitEl = document.querySelector('input[name="POSTISHIPPING_CHECKOUT_PICKUP_LIMIT"]');
+    if (!pickupLimitEl) {
+        return;
+    }
+
+    pickupLimitEl.type = 'number';
+    pickupLimitEl.min = '1';
+    pickupLimitEl.step = '1';
+    pickupLimitEl.required = true;
+});
