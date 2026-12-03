@@ -39,6 +39,12 @@ div[data-postishipping-wrapper] .posti-radio-wrapper {
     display: flex;
     gap: 0.5rem;
     align-items: flex-start;
+    margin-bottom: .5rem;
+    transition: background-color .15s ease-in-out;
+}
+
+div[data-postishipping-wrapper] .posti-radio-wrapper:hover {
+    background-color: rgba(0, 0, 0, .05);
 }
 
 div[data-postishipping-wrapper] .posti-radio-wrapper > input[type=radio] {
@@ -46,6 +52,9 @@ div[data-postishipping-wrapper] .posti-radio-wrapper > input[type=radio] {
 }
 
 div[data-postishipping-wrapper] .posti-label {
+    display: block;
+    width: 100%;
+    margin: 0;
     cursor: pointer;
 }
 

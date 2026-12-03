@@ -23,14 +23,14 @@
     </select>
 {else}
     {if $showSelectedOutside}
-        <div class="card postishipping-pickup mb-1 pb-1 pr-1 pl-1 selected">
+        <div class="card postishipping-pickup mb-0 pb-0 pr-0 pl-0 selected">
             <div class="posti-radio-wrapper clearfix">
                 {$elementId = "posti_`$selectedPP.pickup_point_id`_`$uniqueIdSuffix`"}
                 <input type="radio" name="selected_pickup_point_{$idReference}" id="{$elementId}" class="posti-radio" value="{$selectedPP.pickup_point_id|escape:'html':'UTF-8'}" checked="checked"/>
                 <label for="{$elementId}" class="posti-label">
                     <div>
-                        <span class="pickup-address-title">{$selectedPP.name|escape:'html':'UTF-8'}:</span>
-                        <span class="pickup-address">{$selectedPP.street_address|escape:'html':'UTF-8'}, {$selectedPP.postcode|escape:'html':'UTF-8'}, {$selectedPP.city|escape:'html':'UTF-8'}</span>
+                        <span class="pickup-address-title">{$selectedPP.name|escape:'html':'UTF-8'}</span>
+                        <small class="pickup-address">{$selectedPP.street_address|escape:'html':'UTF-8'}, {$selectedPP.postcode|escape:'html':'UTF-8'}, {$selectedPP.city|escape:'html':'UTF-8'}</small>
                     </div>
                 </label>
             </div>
@@ -38,20 +38,20 @@
     {/if}
     {foreach $pickupList as $pickup}
         {$isSelected = ($selectedId && $pickup->pickup_point_id == $selectedId)}
-        <div class="card postishipping-pickup mb-1 pb-1 pr-1 pl-1 {if $isSelected}selected{/if}">
+        <div class="card postishipping-pickup mb-0 pb-0 pr-0 pl-0 {if $isSelected}selected{/if}">
             <div class="posti-radio-wrapper clearfix">
                 {$elementId = "posti_`$pickup->pickup_point_id`_`$uniqueIdSuffix`"}
                 <input type="radio" name="selected_pickup_point_{$idReference}" id="{$elementId}" class="posti-radio" value="{$pickup->pickup_point_id|escape:'html':'UTF-8'}" data-point-type="{$pickup->point_type|default:''|escape:'html':'UTF-8'}" {if $isSelected}checked="checked"{/if}/>
                 <label for="{$elementId}" class="posti-label">
                     <div>
-                        <span class="pickup-address-title">{$pickup->name|escape:'html':'UTF-8'}:</span>
-                        <span class="pickup-address">{$pickup->street_address|escape:'html':'UTF-8'}, {$pickup->postcode|escape:'html':'UTF-8'}, {$pickup->city|escape:'html':'UTF-8'}</span>
+                        <span class="pickup-address-title">{$pickup->name|escape:'html':'UTF-8'}</span>
+                        <small class="pickup-address">{$pickup->street_address|escape:'html':'UTF-8'}, {$pickup->postcode|escape:'html':'UTF-8'}, {$pickup->city|escape:'html':'UTF-8'}</small>
                     </div>
                 </label>
             </div>
         </div>
     {/foreach}
-    <div class="card postishipping-pickup mb-1 pb-1 pr-1 pl-1 {if $isCustomSearch}selected{/if}">
+    <div class="card postishipping-pickup mb-0 pb-0 pr-0 pl-0 {if $isCustomSearch}selected{/if}">
         <div class="posti-radio-wrapper clearfix">
             {$elementId = "posti_other_`$uniqueIdSuffix`"}
             <input type="radio" name="selected_pickup_point_{$idReference}" id="{$elementId}" class="posti-radio" value="other" {if $isCustomSearch}checked="checked"{/if}/>
