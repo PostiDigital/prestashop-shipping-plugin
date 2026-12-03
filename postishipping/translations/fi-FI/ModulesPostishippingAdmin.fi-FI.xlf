@@ -938,6 +938,10 @@
         <source>Allow user to use custom address for pickup point search</source>
         <target>Salli käyttäjän käyttää mukautettua osoitetta noutopisteiden hakuun</target>
       </trans-unit>
+      <trans-unit id="3387b1eab268faaa75ee9e5dc50adc22">
+        <source>Pickup point search limit must be a whole number greater than or equal to 1</source>
+        <target>Noutopisteiden hakurajan on oltava kokonaisluku, joka on vähintään 1</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

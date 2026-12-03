@@ -698,11 +698,12 @@ class PostiShipping extends CarrierModule
                 $this->_html .= $this->displayConfirmation($this->trans('Settings updated', [], 'Modules.Postishipping.Admin'));
             }
         } elseif (Tools::isSubmit('submitCheckoutConfig')) {
-            $pickupLimit = (int) Tools::getValue('POSTISHIPPING_CHECKOUT_PICKUP_LIMIT', 5);
-            if ($pickupLimit < 1) {
-                $pickupLimit = 1;
+            $pickupLimit = trim((string) Tools::getValue('POSTISHIPPING_CHECKOUT_PICKUP_LIMIT', ''));
+            if (!ctype_digit($pickupLimit) || (int) $pickupLimit < 1) {
+                $this->_html .= $this->displayError($this->trans('Pickup point search limit must be a whole number greater than or equal to 1', [], 'Modules.Postishipping.Admin'));
+                return;
             }
-            Configuration::updateValue('POSTISHIPPING_CHECKOUT_PICKUP_LIMIT', $pickupLimit);
+            Configuration::updateValue('POSTISHIPPING_CHECKOUT_PICKUP_LIMIT', (int) $pickupLimit);
 
             $showAs = (string) Tools::getValue('POSTISHIPPING_CHECKOUT_SHOW_TYPE', 'menu');
             if (!in_array($showAs, ['menu', 'list'])) {
