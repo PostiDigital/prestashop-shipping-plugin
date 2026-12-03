@@ -55,29 +55,20 @@ div[data-postishipping-wrapper] .posti-label > div {
     text-align: left;
 }
 
-div[data-postishipping-wrapper] div.posti-filters {
+div[data-postishipping-wrapper] .postishipping-custom-address {
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.25rem;
 }
 
-div[data-postishipping-wrapper] div.posti-filters .posti-filter-title {
-    color: #000;
-    font-size: 10px !important;
-    font-weight: 400;
-    line-height: normal
+div[data-postishipping-wrapper] .postishipping-custom-address .posti-custom-title {
+    margin: 0;
+    text-align: left;
 }
 
-div[data-postishipping-wrapper] div.posti-filters .text-decoration-underline {
-    text-decoration-line: underline
-}
-
-div[data-postishipping-wrapper] div.posti-filters input.posti-filter-input {
+div[data-postishipping-wrapper] .postishipping-custom-address textarea.posti-custom-input {
     padding: 0.25rem 0.5rem;
-}
-
-div[data-postishipping-wrapper] div.posti-filters button.posti {
-    line-height: 2rem;
+    resize: vertical;
 }
 
 div[data-postishipping-wrapper] .postishipping-pickup-select {

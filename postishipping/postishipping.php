@@ -2024,12 +2024,8 @@ class PostiShipping extends CarrierModule
             ];
         }
 
-        $deliveryAddress = new Address($this->context->cart->id_address_delivery);
-        $selectedAddressParts = array_filter([trim($deliveryAddress->address1), trim($deliveryAddress->city)]);
-
         Media::addJsDef(['postishipping' => [
             'ajaxController' => $this->context->link->getModuleLink($this->name, 'ajax', ['ajax' => 1, 'token' => Tools::getToken(false)]),
-            'selectedAddress' => implode(', ', $selectedAddressParts),
             'carriersConfig' => $pickupCarriersConfig,
             'selectPickupText' => $this->trans('Select a Pickup Point', [], 'Modules.Postishipping.Front'),
             'continueText' => $this->trans('Continue', [], 'Shop.Theme.Actions'),
@@ -2084,18 +2080,14 @@ class PostiShipping extends CarrierModule
 
         // check if for this configuration exists selection
         $pickup_point_id = Tools::getValue('selected_pickup_point_' . $postiCarrier->getCarrierReference());
-        if ($pickup_point_id && (int) $carrier->id_reference === (int) $postiCarrier->getCarrierReference()) {
-            if ($pickup_point_id === 'no_pickup') {
-                $cartMeta->clearPickupPoint();
-            } else {
-                try {
-                    $metaPickupPointId = $cartMeta->getPickupPointInfo()['pickup_point_id'] ?? 0;
-                    if ((int) $pickup_point_id !== (int) $metaPickupPointId) {
-                        $cartMeta->setPickupPointId($pickup_point_id);
-                    }
-                } catch (\Throwable $th) {
-                    // if bad pickup point do nothing
+        if ($pickup_point_id && $pickup_point_id !== 'other' && (int) $carrier->id_reference === (int) $postiCarrier->getCarrierReference()) {
+            try {
+                $metaPickupPointId = $cartMeta->getPickupPointInfo()['pickup_point_id'] ?? 0;
+                if ((int) $pickup_point_id !== (int) $metaPickupPointId) {
+                    $cartMeta->setPickupPointId($pickup_point_id);
                 }
+            } catch (\Throwable $th) {
+                // if bad pickup point do nothing
             }
         }
 
@@ -2652,9 +2644,12 @@ class PostiShipping extends CarrierModule
     }
 
     /** FOR AJAX calls */
-    public function getPickupPoints($id_cart, $provider, $address)
+    public function getPickupPoints($id_cart, $provider, $customAddress = '')
     {
-        if (!$address || !Validate::isAddress($address)) {
+        $customAddress = trim((string) $customAddress);
+        $isCustomSearch = $customAddress !== '';
+
+        if ($isCustomSearch && !Validate::isAddress($customAddress)) {
             throw new PostiGenericException($this->trans('Not a valid address search', [], 'Modules.Postishipping.Front'));
         }
 
@@ -2676,15 +2671,28 @@ class PostiShipping extends CarrierModule
         }
 
         $postiApi = new PostiApi();
+        $ppTypeFilter = $ppTypes ? implode(',', $ppTypes) : null;
 
-        if ($ppTypes) {
-            $ppTypeFilter = implode(',', $ppTypes);
-            $list = $postiApi->getPickupPointsByAddress($provider, $address, $limit, $ppTypeFilter);
-            if (!is_array($list)) {
-                $list = [];
-            }
+        if ($isCustomSearch) {
+            $list = $postiApi->getPickupPointsByAddressText($provider, $customAddress, $limit, $ppTypeFilter);
         } else {
-            $list = $postiApi->getPickupPointsByAddress($provider, $address, $limit);
+            $cart = new Cart((int) $id_cart);
+            $deliveryAddress = new Address((int) $cart->id_address_delivery);
+            $list = [];
+            if (Validate::isLoadedObject($deliveryAddress)) {
+                $list = $postiApi->getPickupPointsByAddress(
+                    $provider,
+                    (string) $deliveryAddress->postcode,
+                    (string) $deliveryAddress->address1,
+                    (string) Country::getIsoById((int) $deliveryAddress->id_country),
+                    $limit,
+                    $ppTypeFilter
+                );
+            }
+        }
+
+        if (!is_array($list)) {
+            $list = [];
         }
 
         /** @var \Posti\PrestaShop\Postishipping\Repository\PostishippingCartMetaRepository */
@@ -2714,7 +2722,7 @@ class PostiShipping extends CarrierModule
 
         $foundSelected = false;
         if ($selectedPP) {
-            foreach ($list ?? [] as $point) {
+            foreach ($list as $point) {
                 if ((int) $point->pickup_point_id === (int) $selectedPP['pickup_point_id']) {
                     $foundSelected = true;
                     break;
@@ -2732,7 +2740,10 @@ class PostiShipping extends CarrierModule
             'idReference' => $cartMeta->getCarrierReferenceId(),
             'error' => '',
             'showType' => $showType,
-            'noPickupPointSelected' => $cartMeta->hasNoPickupPoint(),
+            'isCustomSearch' => $isCustomSearch,
+            'customSearchMessage' => $isCustomSearch
+                ? $this->trans('The selection of pickup points has been changed based on the address %s', ['"' . $customAddress . '"'], 'Modules.Postishipping.Front')
+                : '',
         ]);
 
         return $this->fetch(

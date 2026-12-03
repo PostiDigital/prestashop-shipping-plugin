@@ -1,32 +1,28 @@
-{if $showType === 'menu'}
+{* When list is built from custom pickup address, "Other" stays selected so the custom address field remains visible *}
+{$selectedId = null}
+{if !$isCustomSearch && $selectedPP}
+    {$selectedId = $selectedPP.pickup_point_id}
+{/if}
+{$showSelectedOutside = (!$isCustomSearch && !$foundSelectedInList && $selectedPP)}
+{$hasOptions = (count($pickupList) > 0 || $showSelectedOutside)}
+
+{if !$hasOptions}
+    <div class="bg-danger p-1" data-postishipping-no-points>
+        <span class="text-white">{l s='Unfortunately there are no pickup points available, try searching different address' d='Modules.Postishipping.Front'}</span>
+    </div>
+{elseif $showType === 'menu'}
     <select class="form-control postishipping-pickup-select" name="selected_pickup_point_{$idReference}" data-postishipping-select>
-        {if count($pickupList) > 0}
-            <option value="no_pickup" {if $noPickupPointSelected || !$selectedPP}selected="selected"{/if}>{l s='-- No pickup point: Send to the street address --' d='Modules.Postishipping.Front'}</option>
-        {/if}
-        {if not $foundSelectedInList && $selectedPP}
+        <option value="" {if !$selectedId && !$isCustomSearch}selected="selected"{/if}>-- {l s='Select a Pickup Point' d='Modules.Postishipping.Front'} --</option>
+        {if $showSelectedOutside}
             <option value="{$selectedPP.pickup_point_id|escape:'html':'UTF-8'}" selected="selected">{$selectedPP.name|escape:'html':'UTF-8'}: {$selectedPP.street_address|escape:'html':'UTF-8'}, {$selectedPP.postcode|escape:'html':'UTF-8'}, {$selectedPP.city|escape:'html':'UTF-8'}</option>
         {/if}
         {foreach $pickupList as $pickup}
-            <option value="{$pickup->pickup_point_id|escape:'html':'UTF-8'}" data-point-type="{$pickup->point_type|default:''|escape:'html':'UTF-8'}" {if $selectedPP && $pickup->pickup_point_id == $selectedPP.pickup_point_id}selected="selected"{/if}>{$pickup->name|escape:'html':'UTF-8'}: {$pickup->street_address|escape:'html':'UTF-8'}, {$pickup->postcode|escape:'html':'UTF-8'}, {$pickup->city|escape:'html':'UTF-8'}</option>
-        {foreachelse}
-            <option value="" disabled>{l s='Unfortunately there are no pickup points available, try searching different address' d='Modules.Postishipping.Front'}</option>
+            <option value="{$pickup->pickup_point_id|escape:'html':'UTF-8'}" data-point-type="{$pickup->point_type|default:''|escape:'html':'UTF-8'}" {if $selectedId && $pickup->pickup_point_id == $selectedId}selected="selected"{/if}>{$pickup->name|escape:'html':'UTF-8'}: {$pickup->street_address|escape:'html':'UTF-8'}, {$pickup->postcode|escape:'html':'UTF-8'}, {$pickup->city|escape:'html':'UTF-8'}</option>
         {/foreach}
+        <option value="other" {if $isCustomSearch}selected="selected"{/if}>{l s='Other' d='Modules.Postishipping.Front'}</option>
     </select>
 {else}
-    {if count($pickupList) > 0}
-        <div class="card postishipping-pickup mb-1 pb-1 pr-1 pl-1 {if $noPickupPointSelected}selected{/if}">
-            <div class="posti-radio-wrapper clearfix">
-                {$elementId = "posti_no_pickup_`$uniqueIdSuffix`"}
-                <input type="radio" name="selected_pickup_point_{$idReference}" id="{$elementId}" class="posti-radio" value="no_pickup" {if $noPickupPointSelected}checked="checked"{/if}/>
-                <label for="{$elementId}" class="posti-label">
-                    <div>
-                        <span class="pickup-address-title">{l s='-- No pickup point: Send to the street address --' d='Modules.Postishipping.Front'}</span>
-                    </div>
-                </label>
-            </div>
-        </div>
-    {/if}
-    {if not $foundSelectedInList && $selectedPP}
+    {if $showSelectedOutside}
         <div class="card postishipping-pickup mb-1 pb-1 pr-1 pl-1 selected">
             <div class="posti-radio-wrapper clearfix">
                 {$elementId = "posti_`$selectedPP.pickup_point_id`_`$uniqueIdSuffix`"}
@@ -41,10 +37,11 @@
         </div>
     {/if}
     {foreach $pickupList as $pickup}
-        <div class="card postishipping-pickup mb-1 pb-1 pr-1 pl-1 {if $selectedPP && $pickup->pickup_point_id == $selectedPP.pickup_point_id}selected{/if}">
+        {$isSelected = ($selectedId && $pickup->pickup_point_id == $selectedId)}
+        <div class="card postishipping-pickup mb-1 pb-1 pr-1 pl-1 {if $isSelected}selected{/if}">
             <div class="posti-radio-wrapper clearfix">
                 {$elementId = "posti_`$pickup->pickup_point_id`_`$uniqueIdSuffix`"}
-                <input type="radio" name="selected_pickup_point_{$idReference}" id="{$elementId}" class="posti-radio" value="{$pickup->pickup_point_id|escape:'html':'UTF-8'}" data-point-type="{$pickup->point_type|default:''|escape:'html':'UTF-8'}" {if $selectedPP && $pickup->pickup_point_id == $selectedPP.pickup_point_id}checked="checked"{/if}/>
+                <input type="radio" name="selected_pickup_point_{$idReference}" id="{$elementId}" class="posti-radio" value="{$pickup->pickup_point_id|escape:'html':'UTF-8'}" data-point-type="{$pickup->point_type|default:''|escape:'html':'UTF-8'}" {if $isSelected}checked="checked"{/if}/>
                 <label for="{$elementId}" class="posti-label">
                     <div>
                         <span class="pickup-address-title">{$pickup->name|escape:'html':'UTF-8'}:</span>
@@ -53,9 +50,19 @@
                 </label>
             </div>
         </div>
-    {foreachelse}
-        <div class="bg-danger p-1">
-            <span class="text-white">{l s='Unfortunately there are no pickup points available, try searching different address' d='Modules.Postishipping.Front'}</span>
-        </div>
     {/foreach}
+    <div class="card postishipping-pickup mb-1 pb-1 pr-1 pl-1 {if $isCustomSearch}selected{/if}">
+        <div class="posti-radio-wrapper clearfix">
+            {$elementId = "posti_other_`$uniqueIdSuffix`"}
+            <input type="radio" name="selected_pickup_point_{$idReference}" id="{$elementId}" class="posti-radio" value="other" {if $isCustomSearch}checked="checked"{/if}/>
+            <label for="{$elementId}" class="posti-label">
+                <div>
+                    <span class="pickup-address-title">{l s='Other' d='Modules.Postishipping.Front'}</span>
+                </div>
+            </label>
+        </div>
+    </div>
+{/if}
+{if $customSearchMessage}
+    <p class="posti-custom-search-info mt-1 mb-0">{$customSearchMessage|escape:'html':'UTF-8'}</p>
 {/if}
