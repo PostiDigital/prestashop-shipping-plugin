@@ -55,6 +55,7 @@ div[data-postishipping-wrapper] .posti-label {
     display: block;
     width: 100%;
     margin: 0;
+    padding: 0;
     cursor: pointer;
 }
 
@@ -62,6 +63,12 @@ div[data-postishipping-wrapper] .posti-label > div {
     display: flex;
     flex-direction: column;
     text-align: left;
+}
+
+div[data-postishipping-wrapper] .posti-label small {
+    color: #7a7a7a;
+    font-size: 80%;
+    font-weight: 400;
 }
 
 div[data-postishipping-wrapper] .postishipping-custom-address {
