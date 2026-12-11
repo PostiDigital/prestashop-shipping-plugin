@@ -315,6 +315,7 @@ class PostiShipping extends CarrierModule
             'POSTISHIPPING_LABEL_SIZE',
             'POSTISHIPPING_LABEL_ADDITIONAL_INFO',
             'POSTISHIPPING_DELETE_DATA',
+            'POSTISHIPPING_LOG_REQUESTS',
             'POSTISHIPPING_STATE_REGISTERED',
             'POSTISHIPPING_EXCLUDE_NO_HS_CODE',
             'POSTISHIPPING_PALLET_TYPE',
@@ -743,6 +744,7 @@ class PostiShipping extends CarrierModule
 
             $this->_html .= $this->displayConfirmation($this->trans('Settings updated', [], 'Modules.Postishipping.Admin'));
         } elseif (Tools::isSubmit('submitOtherConfig')) {
+            Configuration::updateValue('POSTISHIPPING_LOG_REQUESTS', (int) Tools::getValue('POSTISHIPPING_LOG_REQUESTS', 0));
             Configuration::updateValue('POSTISHIPPING_DELETE_DATA', (int) Tools::getValue('POSTISHIPPING_DELETE_DATA', 0));
 
             $this->_html .= $this->displayConfirmation($this->trans('Settings updated', [], 'Modules.Postishipping.Admin'));
@@ -1505,6 +1507,29 @@ class PostiShipping extends CarrierModule
                 'input' => [
                     [
                         'type' => 'switch',
+                        'label' => $this->trans('Log API requests', [], 'Modules.Postishipping.Admin'),
+                        'name' => 'POSTISHIPPING_LOG_REQUESTS',
+                        'is_bool' => true,
+                        'desc' => $this->trans(
+                            'Write API request and response data to PrestaShop logs (%path%). Use only for debugging.',
+                            ['%path%' => PostiHelper::getAdminMenuPath(['AdminAdvancedParameters', 'AdminLogs'])],
+                            'Modules.Postishipping.Admin'
+                        ),
+                        'values' => [
+                            [
+                                'id' => 'active_on',
+                                'value' => 1,
+                                'label' => $this->trans('Yes', [], 'Modules.Postishipping.Admin'),
+                            ],
+                            [
+                                'id' => 'active_off',
+                                'value' => 0,
+                                'label' => $this->trans('No', [], 'Modules.Postishipping.Admin'),
+                            ],
+                        ],
+                    ],
+                    [
+                        'type' => 'switch',
                         'label' => $this->trans('Delete module data', [], 'Modules.Postishipping.Admin'),
                         'name' => 'POSTISHIPPING_DELETE_DATA',
                         'is_bool' => true,
@@ -1731,6 +1756,7 @@ class PostiShipping extends CarrierModule
     public function getOtherConfigFieldsValues()
     {
         return [
+            'POSTISHIPPING_LOG_REQUESTS' => Tools::getValue('POSTISHIPPING_LOG_REQUESTS', Configuration::get('POSTISHIPPING_LOG_REQUESTS')),
             'POSTISHIPPING_DELETE_DATA' => Tools::getValue('POSTISHIPPING_DELETE_DATA', Configuration::get('POSTISHIPPING_DELETE_DATA')),
         ];
     }
@@ -2048,7 +2074,9 @@ class PostiShipping extends CarrierModule
                 continue;
             }
 
-            $provider = $carrier->getPostiServiceData(true)->getServiceProvider() ?? '';
+            // The API filters pickup points by service code; a provider name ("Posti") only returns Finnish points
+            $serviceData = $carrier->getPostiServiceData(true);
+            $provider = $serviceData->getCode() ?? $serviceData->getServiceProvider() ?? '';
 
             $pickupCarriersConfig[$id] = [
                 'provider' => $provider,
@@ -2114,8 +2142,8 @@ class PostiShipping extends CarrierModule
         $pickup_point_id = Tools::getValue('selected_pickup_point_' . $postiCarrier->getCarrierReference());
         if ($pickup_point_id && $pickup_point_id !== 'other' && (int) $carrier->id_reference === (int) $postiCarrier->getCarrierReference()) {
             try {
-                $metaPickupPointId = $cartMeta->getPickupPointInfo()['pickup_point_id'] ?? 0;
-                if ((int) $pickup_point_id !== (int) $metaPickupPointId) {
+                $metaPickupPointId = $cartMeta->getPickupPointInfo()['pickup_point_id'] ?? '';
+                if (PostishippingCartMeta::normalizePickupPointId($pickup_point_id) !== PostishippingCartMeta::normalizePickupPointId($metaPickupPointId)) {
                     $cartMeta->setPickupPointId($pickup_point_id);
                 }
             } catch (\Throwable $th) {
@@ -2756,7 +2784,7 @@ class PostiShipping extends CarrierModule
         $foundSelected = false;
         if ($selectedPP) {
             foreach ($list as $point) {
-                if ((int) $point->pickup_point_id === (int) $selectedPP['pickup_point_id']) {
+                if (PostishippingCartMeta::normalizePickupPointId($point->pickup_point_id) === PostishippingCartMeta::normalizePickupPointId($selectedPP['pickup_point_id'])) {
                     $foundSelected = true;
                     break;
                 }

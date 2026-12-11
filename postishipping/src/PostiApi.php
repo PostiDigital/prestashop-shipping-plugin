@@ -39,6 +39,79 @@ class PostiApi
             ],
         ], $mode);
         $this->client->setSenderSystemName('Prestashop');
+
+        if (PostiHelper::isRequestLoggingEnabled()) {
+            $this->client->setLogClosure(function ($message, $level) {
+                list($title, $data) = self::formatLibraryLogMessage((string) $message);
+                PostiHelper::logRequest($title, self::maskSensitiveData($data));
+            });
+        }
+    }
+
+    /**
+     * Turn library log message ("Request: id\nPOST url\nHeaders\n<json>\nData\n<json>")
+     * into title and one line "id | POST url | Headers: ... | Data: ..." with JSON decoded.
+     *
+     * @param string $message
+     *
+     * @return array [title, data]
+     */
+    public static function formatLibraryLogMessage($message)
+    {
+        $lines = explode("\n", trim($message));
+        $title = 'API';
+        $parts = [];
+
+        for ($i = 0, $count = count($lines); $i < $count; ++$i) {
+            $line = $lines[$i];
+
+            if (preg_match('~^(Request|Response):\s*(.*)$~', $line, $match)) {
+                $title = 'API ' . strtolower($match[1]);
+                $parts[] = $match[2];
+            } elseif (in_array($line, ['Headers', 'Data'], true) && isset($lines[$i + 1])) {
+                $value = json_decode($lines[++$i], true);
+                if (is_array($value)) {
+                    $value = implode(', ', $value);
+                } elseif (!is_string($value)) {
+                    $value = $lines[$i];
+                }
+                $parts[] = $line . ': ' . $value;
+            } else {
+                $parts[] = $line;
+            }
+        }
+
+        return [$title, implode(' | ', $parts)];
+    }
+
+    /**
+     * Hide tokens/credentials and replace PDF content in data that goes to logs.
+     *
+     * @param string $data
+     *
+     * @return string
+     */
+    public static function maskSensitiveData($data)
+    {
+        $mask = '***';
+
+        // Library JSON-encodes logged data, so "/" and '"' may be escaped with "\"
+        $patterns = [
+            // Token inside XML requests (labels, shipments)
+            '~(<Routing\.Token>).*?(<\\\\?/Routing\.Token>)~is' => '$1' . $mask . '$2',
+            // token=... in form data
+            '~(\btoken=)[^&"\s\\\\]+~i' => '$1' . $mask,
+            // Authorization headers
+            '~(Authorization:\s*(?:Bearer|Basic)\s+)[^"\s\\\\,\]]+~i' => '$1' . $mask,
+            // access_token in JSON
+            '~(access_token\\\\?"?\s*[:=]\s*\\\\?"?)[^"&\s\\\\,}]+~i' => '$1' . $mask,
+            // Label PDF inside XML response
+            '~(<response\.file[^>]*>).*?(<\\\\?/response\.file>)~is' => '$1[PDF content]$2',
+            // Any other base64 encoded PDF (starts with "%PDF-")
+            '~JVBERi0[A-Za-z0-9+/=\\\\]+~' => '[PDF content]',
+        ];
+
+        return (string) preg_replace(array_keys($patterns), array_values($patterns), (string) $data);
     }
 
     private function saveCachedToken($data)
@@ -71,7 +144,9 @@ class PostiApi
             $apiToken = null;
             try {
                 /** @var \StdObject */
-                $apiToken = $this->client->getToken();
+                $apiToken = $this->withoutRequestLogging(function () {
+                    return $this->client->getToken();
+                });
             } catch (\Throwable $th) {
                 //
             }
@@ -88,6 +163,69 @@ class PostiApi
         }
 
         $this->client->setAccessToken($token->access_token);
+    }
+
+    /**
+     * Run callback with library request logging temporarily disabled.
+     */
+    private function withoutRequestLogging(callable $callback)
+    {
+        $logClosure = $this->client->getLogClosure();
+        if ($logClosure === null) {
+            return $callback();
+        }
+
+        // Library does not accept null here, so use a no-op closure
+        $this->client->setLogClosure(function ($message, $level) {
+        });
+
+        try {
+            return $callback();
+        } finally {
+            $this->client->setLogClosure($logClosure);
+        }
+    }
+
+    /**
+     * Run callback buffering library request logs; write them only if the call
+     * threw an exception or $isSuccess returned false for its result.
+     */
+    private function logOnlyOnError(callable $callback, callable $isSuccess)
+    {
+        $logClosure = $this->client->getLogClosure();
+        if ($logClosure === null) {
+            return $callback();
+        }
+
+        $buffer = [];
+        $this->client->setLogClosure(function ($message, $level) use (&$buffer) {
+            $buffer[] = [$message, $level];
+        });
+
+        $success = false;
+        try {
+            $result = $callback();
+            $success = (bool) $isSuccess($result);
+
+            return $result;
+        } finally {
+            $this->client->setLogClosure($logClosure);
+            if (!$success) {
+                foreach ($buffer as $entry) {
+                    $logClosure($entry[0], $entry[1]);
+                }
+            }
+        }
+    }
+
+    /**
+     * @return bool True if last library request had no cURL error and returned 2xx
+     */
+    private function isLastRequestSuccessful(): bool
+    {
+        $code = (int) $this->client->http_response_code;
+
+        return !$this->client->http_error && $code >= 200 && $code < 300;
     }
 
     /**
@@ -126,8 +264,16 @@ class PostiApi
     {
         $this->authenticate();
 
+        // Called on every settings page load and in checkout, so log only failed requests
         /** @var \stdClass|null */
-        $methods = $this->client->listShippingMethods();
+        $methods = $this->logOnlyOnError(
+            function () {
+                return $this->client->listShippingMethods();
+            },
+            function ($result) {
+                return is_array($result) && $this->isLastRequestSuccessful();
+            }
+        );
 
         $collection = [];
         if (!$methods || !is_array($methods)) {
@@ -425,10 +571,18 @@ class PostiApi
             CURLOPT_POSTFIELDS => $body,
         ]);
 
+        PostiHelper::logRequest('pickup order request', self::maskSensitiveData(
+            sprintf("POST %s | Data: %s", $url, $body)
+        ));
+
         $response = curl_exec($ch);
         $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $curlError = curl_error($ch);
         curl_close($ch);
+
+        PostiHelper::logRequest('pickup order response', self::maskSensitiveData(
+            sprintf("HTTP %s%s | Data: %s", $httpCode, $curlError ? ' (cURL error: ' . $curlError . ')' : '', (string) $response)
+        ));
 
         if ($curlError) {
             return ['status' => 500, 'message' => 'cURL error: ' . $curlError];
