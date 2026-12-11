@@ -315,6 +315,7 @@ class PostiShipping extends CarrierModule
             'POSTISHIPPING_LABEL_SIZE',
             'POSTISHIPPING_LABEL_ADDITIONAL_INFO',
             'POSTISHIPPING_DELETE_DATA',
+            'POSTISHIPPING_LOG_REQUESTS',
             'POSTISHIPPING_STATE_REGISTERED',
             'POSTISHIPPING_EXCLUDE_NO_HS_CODE',
             'POSTISHIPPING_PALLET_TYPE',
@@ -743,6 +744,7 @@ class PostiShipping extends CarrierModule
 
             $this->_html .= $this->displayConfirmation($this->trans('Settings updated', [], 'Modules.Postishipping.Admin'));
         } elseif (Tools::isSubmit('submitOtherConfig')) {
+            Configuration::updateValue('POSTISHIPPING_LOG_REQUESTS', (int) Tools::getValue('POSTISHIPPING_LOG_REQUESTS', 0));
             Configuration::updateValue('POSTISHIPPING_DELETE_DATA', (int) Tools::getValue('POSTISHIPPING_DELETE_DATA', 0));
 
             $this->_html .= $this->displayConfirmation($this->trans('Settings updated', [], 'Modules.Postishipping.Admin'));
@@ -1505,6 +1507,29 @@ class PostiShipping extends CarrierModule
                 'input' => [
                     [
                         'type' => 'switch',
+                        'label' => $this->trans('Log API requests', [], 'Modules.Postishipping.Admin'),
+                        'name' => 'POSTISHIPPING_LOG_REQUESTS',
+                        'is_bool' => true,
+                        'desc' => $this->trans(
+                            'Write API request and response data to PrestaShop logs (%path%). Use only for debugging.',
+                            ['%path%' => PostiHelper::getAdminMenuPath(['AdminAdvancedParameters', 'AdminLogs'])],
+                            'Modules.Postishipping.Admin'
+                        ),
+                        'values' => [
+                            [
+                                'id' => 'active_on',
+                                'value' => 1,
+                                'label' => $this->trans('Yes', [], 'Modules.Postishipping.Admin'),
+                            ],
+                            [
+                                'id' => 'active_off',
+                                'value' => 0,
+                                'label' => $this->trans('No', [], 'Modules.Postishipping.Admin'),
+                            ],
+                        ],
+                    ],
+                    [
+                        'type' => 'switch',
                         'label' => $this->trans('Delete module data', [], 'Modules.Postishipping.Admin'),
                         'name' => 'POSTISHIPPING_DELETE_DATA',
                         'is_bool' => true,
@@ -1731,6 +1756,7 @@ class PostiShipping extends CarrierModule
     public function getOtherConfigFieldsValues()
     {
         return [
+            'POSTISHIPPING_LOG_REQUESTS' => Tools::getValue('POSTISHIPPING_LOG_REQUESTS', Configuration::get('POSTISHIPPING_LOG_REQUESTS')),
             'POSTISHIPPING_DELETE_DATA' => Tools::getValue('POSTISHIPPING_DELETE_DATA', Configuration::get('POSTISHIPPING_DELETE_DATA')),
         ];
     }

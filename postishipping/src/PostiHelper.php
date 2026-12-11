@@ -26,6 +26,100 @@ class PostiHelper
     }
 
     /**
+     * @return bool True if API request logging is enabled in module settings
+     */
+    public static function isRequestLoggingEnabled(): bool
+    {
+        return (bool) \Configuration::get('POSTISHIPPING_LOG_REQUESTS');
+    }
+
+    /**
+     * Write API request/response data to PrestaShop logs when request logging is enabled.
+     *
+     * @param string $title Short description, e.g. "createShipment request"
+     * @param mixed $data Any data; non-string values are JSON encoded
+     * @param string|null $objectType Optional related object type, e.g. "Order"
+     * @param int|null $objectId Optional related object ID
+     */
+    public static function logRequest($title, $data = null, $objectType = null, $objectId = null)
+    {
+        if (!self::isRequestLoggingEnabled()) {
+            return;
+        }
+
+        $message = 'PostiShipping ' . $title;
+        if ($data !== null) {
+            $message .= ': ' . (is_string($data)
+                ? $data
+                : json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR));
+        }
+
+        if (self::isPs17()) {
+            $message = self::sanitizeLogMessageForPs17($message);
+        }
+
+        try {
+            \PrestaShopLogger::addLog($message, 1, null, $objectType ?: 'PostiShipping', (int) $objectId, true);
+        } catch (\Throwable $e) {
+            // Logging must never break the actual API flow
+        }
+    }
+
+    /**
+     * PS 1.7 validates log messages with Validate::isMessage() (rejects < > { })
+     * and stores them in a TEXT column (64 KB). Replace forbidden characters with
+     * visually similar fullwidth ones and trim the message to fit the column.
+     *
+     * @param string $message
+     *
+     * @return string
+     */
+    private static function sanitizeLogMessageForPs17($message)
+    {
+        $message = strtr($message, [
+            '{' => '｛',
+            '}' => '｝',
+            '<' => '＜',
+            '>' => '＞',
+        ]);
+
+        $maxBytes = 65000;
+        if (strlen($message) > $maxBytes) {
+            $message = mb_strcut($message, 0, $maxBytes - 20, 'UTF-8') . ' ...[truncated]';
+        }
+
+        return $message;
+    }
+
+    /**
+     * Build a human readable admin menu path using PrestaShop's own tab translations,
+     * e.g. ['AdminAdvancedParameters', 'AdminLogs'] => "Advanced Parameters > Logs".
+     *
+     * @param string[] $path Admin tab class names
+     * @param string $separator
+     * @param int|null $idLang Defaults to current context language
+     *
+     * @return string
+     */
+    public static function getAdminMenuPath(array $path, $separator = '>', $idLang = null)
+    {
+        $idLang = (int) ($idLang ?: \Context::getContext()->language->id);
+        $names = [];
+
+        foreach ($path as $className) {
+            $idTab = (int) \Tab::getIdFromClassName($className);
+            $name = '';
+            if ($idTab) {
+                $tab = new \Tab($idTab, $idLang);
+                $name = is_array($tab->name) ? reset($tab->name) : (string) $tab->name;
+            }
+            $names[] = $name !== '' ? $name : $className;
+        }
+
+        return implode(' ' . trim($separator) . ' ', $names);
+    }
+
+    /**
      * @return bool True if PrestaShop version is 1.7.x
      */
     public static function isPs17(): bool
