@@ -2,21 +2,9 @@
 <xliff xmlns="urn:oasis:names:tc:xliff:document:1.2" version="1.2">
   <file source-language="en-US" target-language="lt" datatype="plaintext" original="modules/postishipping">
     <body>
-      <trans-unit id="8c7cf34fc429a71b11275c163f26ec1d">
-        <source>Filter by address</source>
-        <target>Filtruoti pagal adresą</target>
-      </trans-unit>
-      <trans-unit id="fe43c5862ef5773ba70f6cfb0e3e4789">
-        <source>Find pickup points</source>
-        <target>Rasti atsiėmimo taškus</target>
-      </trans-unit>
       <trans-unit id="1bc4c1d4fac929205d93df02fc79bf16">
         <source>Selected pickup point</source>
         <target>Pasirinktas atsiėmimo taškas</target>
-      </trans-unit>
-      <trans-unit id="3a95959ab6a0391c92dd60ec281c0f40">
-        <source>-- No pickup point: Send to the street address --</source>
-        <target>-- Be atsiėmimo taško: siųsti adresu --</target>
       </trans-unit>
       <trans-unit id="9b63e6e27d45a85cd3cf8a7ea50bec41">
         <source>Unfortunately there are no pickup points available, try searching different address</source>
@@ -73,6 +61,22 @@
       <trans-unit id="db26e10564e958809d798e8048fcbc0a">
         <source>Invalid security token</source>
         <target>Neteisingas saugumo raktas</target>
+      </trans-unit>
+      <trans-unit id="6311ae17c1ee52b36e68aaf4ad066387">
+        <source>Other</source>
+        <target>Kita</target>
+      </trans-unit>
+      <trans-unit id="15b942b571ad72e1aa4d51f2c02b6cb1">
+        <source>Custom pickup address</source>
+        <target>Kitas atsiėmimo adresas</target>
+      </trans-unit>
+      <trans-unit id="b73ebe55d16f98f4a469573f3b2660f6">
+        <source>If none of your preferred pickup points are listed, fill in a custom address above and select another pickup point.</source>
+        <target>Jei sąraše nėra jums tinkamo atsiėmimo taško, įveskite kitą adresą aukščiau esančiame lauke ir pasirinkite kitą atsiėmimo tašką.</target>
+      </trans-unit>
+      <trans-unit id="15d7ad87ef6feab013b10dca21081a6c">
+        <source>The selection of pickup points has been changed based on the address %s</source>
+        <target>Atsiėmimo taškų sąrašas pakeistas pagal adresą %s</target>
       </trans-unit>
     </body>
   </file>

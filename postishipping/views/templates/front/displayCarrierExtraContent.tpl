@@ -1,12 +1,15 @@
 <div id="postishipping-wrapper-{$postiIdCarrier}" data-postishipping-wrapper>
 	<div class="overlay" style="display:none;"><span class="overlay_inner"><i class="material-icons postishipping-spin">sync</i></span></div>
-	<div class="col-sm posti-filters mb-1">
-		<span class="posti-filter-title text-decoration-underline">{l s='Filter by address' d='Modules.Postishipping.Front'}</span>
-		<input type="text" name="postishipping_address" value="" class="posti-filter-input">
-		<button type="button" class="posti btn py-0" data-postishipping-target="{$postiIdCarrier}"><span>{l s='Find pickup points' d='Modules.Postishipping.Front'}</span></button>
-	</div>
-	
+
 	<div class="col-sm postishipping posti-errors mb-1" style="{if !$error}display:none;{/if}"><div class="alert alert-danger"><p class="m-0 alert-danger">{$error|escape:'html':'UTF-8'}</p></div></div>
 
 	<div class="col-sm postishipping-list mb-1" data-postishipping-cid="{$postiIdCarrier}"></div>
+
+	{if $allowCustomAddress}
+		<div class="col-sm postishipping-custom-address mb-1" style="display:none;" data-postishipping-custom>
+			<label for="postishipping-custom-address-{$postiIdCarrier}" class="posti-custom-title">{l s='Custom pickup address' d='Modules.Postishipping.Front'}</label>
+			<textarea id="postishipping-custom-address-{$postiIdCarrier}" class="form-control posti-custom-input" rows="2" data-postishipping-custom-input></textarea>
+			<small class="form-text text-muted">{l s='If none of your preferred pickup points are listed, fill in a custom address above and select another pickup point.' d='Modules.Postishipping.Front'}</small>
+		</div>
+	{/if}
 </div>
