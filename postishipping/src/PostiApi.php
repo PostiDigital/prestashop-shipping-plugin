@@ -42,9 +42,46 @@ class PostiApi
 
         if (PostiHelper::isRequestLoggingEnabled()) {
             $this->client->setLogClosure(function ($message, $level) {
-                PostiHelper::logRequest('API', self::maskSensitiveData((string) $message));
+                list($title, $data) = self::formatLibraryLogMessage((string) $message);
+                PostiHelper::logRequest($title, self::maskSensitiveData($data));
             });
         }
+    }
+
+    /**
+     * Turn library log message ("Request: id\nPOST url\nHeaders\n<json>\nData\n<json>")
+     * into title and one line "id | POST url | Headers: ... | Data: ..." with JSON decoded.
+     *
+     * @param string $message
+     *
+     * @return array [title, data]
+     */
+    public static function formatLibraryLogMessage($message)
+    {
+        $lines = explode("\n", trim($message));
+        $title = 'API';
+        $parts = [];
+
+        for ($i = 0, $count = count($lines); $i < $count; ++$i) {
+            $line = $lines[$i];
+
+            if (preg_match('~^(Request|Response):\s*(.*)$~', $line, $match)) {
+                $title = 'API ' . strtolower($match[1]);
+                $parts[] = $match[2];
+            } elseif (in_array($line, ['Headers', 'Data'], true) && isset($lines[$i + 1])) {
+                $value = json_decode($lines[++$i], true);
+                if (is_array($value)) {
+                    $value = implode(', ', $value);
+                } elseif (!is_string($value)) {
+                    $value = $lines[$i];
+                }
+                $parts[] = $line . ': ' . $value;
+            } else {
+                $parts[] = $line;
+            }
+        }
+
+        return [$title, implode(' | ', $parts)];
     }
 
     /**
@@ -535,7 +572,7 @@ class PostiApi
         ]);
 
         PostiHelper::logRequest('pickup order request', self::maskSensitiveData(
-            sprintf("POST %s\nData\n%s", $url, $body)
+            sprintf("POST %s | Data: %s", $url, $body)
         ));
 
         $response = curl_exec($ch);
@@ -544,7 +581,7 @@ class PostiApi
         curl_close($ch);
 
         PostiHelper::logRequest('pickup order response', self::maskSensitiveData(
-            sprintf("HTTP %s%s\nData\n%s", $httpCode, $curlError ? ' (cURL error: ' . $curlError . ')' : '', (string) $response)
+            sprintf("HTTP %s%s | Data: %s", $httpCode, $curlError ? ' (cURL error: ' . $curlError . ')' : '', (string) $response)
         ));
 
         if ($curlError) {

@@ -54,9 +54,7 @@ class PostiHelper
                 : json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PARTIAL_OUTPUT_ON_ERROR));
         }
 
-        if (self::isPs17()) {
-            $message = self::sanitizeLogMessageForPs17($message);
-        }
+        $message = self::sanitizeLogMessage($message);
 
         try {
             \PrestaShopLogger::addLog($message, 1, null, $objectType ?: 'PostiShipping', (int) $objectId, true);
@@ -66,22 +64,22 @@ class PostiHelper
     }
 
     /**
-     * PS 1.7 validates log messages with Validate::isMessage() (rejects < > { })
-     * and stores them in a TEXT column (64 KB). Replace forbidden characters with
-     * visually similar fullwidth ones and trim the message to fit the column.
+     * Keep XML tags visible (pSQL() strips them, PS 1.7 also rejects { }),
+     * put message on one line and trim it to fit the TEXT column.
      *
      * @param string $message
      *
      * @return string
      */
-    private static function sanitizeLogMessageForPs17($message)
+    private static function sanitizeLogMessage($message)
     {
-        $message = strtr($message, [
-            '{' => '｛',
-            '}' => '｝',
-            '<' => '＜',
-            '>' => '＞',
-        ]);
+        $replacements = ['<' => '＜', '>' => '＞'];
+        if (self::isPs17()) {
+            $replacements += ['{' => '｛', '}' => '｝'];
+        }
+
+        $message = strtr($message, $replacements);
+        $message = trim((string) preg_replace('~\s+~u', ' ', $message));
 
         $maxBytes = 65000;
         if (strlen($message) > $maxBytes) {
