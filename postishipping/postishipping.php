@@ -2074,7 +2074,9 @@ class PostiShipping extends CarrierModule
                 continue;
             }
 
-            $provider = $carrier->getPostiServiceData(true)->getServiceProvider() ?? '';
+            // The API filters pickup points by service code; a provider name ("Posti") only returns Finnish points
+            $serviceData = $carrier->getPostiServiceData(true);
+            $provider = $serviceData->getCode() ?? $serviceData->getServiceProvider() ?? '';
 
             $pickupCarriersConfig[$id] = [
                 'provider' => $provider,
@@ -2140,8 +2142,8 @@ class PostiShipping extends CarrierModule
         $pickup_point_id = Tools::getValue('selected_pickup_point_' . $postiCarrier->getCarrierReference());
         if ($pickup_point_id && $pickup_point_id !== 'other' && (int) $carrier->id_reference === (int) $postiCarrier->getCarrierReference()) {
             try {
-                $metaPickupPointId = $cartMeta->getPickupPointInfo()['pickup_point_id'] ?? 0;
-                if ((int) $pickup_point_id !== (int) $metaPickupPointId) {
+                $metaPickupPointId = $cartMeta->getPickupPointInfo()['pickup_point_id'] ?? '';
+                if (PostishippingCartMeta::normalizePickupPointId($pickup_point_id) !== PostishippingCartMeta::normalizePickupPointId($metaPickupPointId)) {
                     $cartMeta->setPickupPointId($pickup_point_id);
                 }
             } catch (\Throwable $th) {
@@ -2782,7 +2784,7 @@ class PostiShipping extends CarrierModule
         $foundSelected = false;
         if ($selectedPP) {
             foreach ($list as $point) {
-                if ((int) $point->pickup_point_id === (int) $selectedPP['pickup_point_id']) {
+                if (PostishippingCartMeta::normalizePickupPointId($point->pickup_point_id) === PostishippingCartMeta::normalizePickupPointId($selectedPP['pickup_point_id'])) {
                     $foundSelected = true;
                     break;
                 }
