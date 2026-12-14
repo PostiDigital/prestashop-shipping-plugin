@@ -224,11 +224,37 @@ class PostishippingCartMeta implements JsonSerializable
     }
 
     /**
+     * Pickup point IDs are alphanumeric outside Finland (e.g. "SEB059693111"), so they are kept as
+     * uppercase strings, same as in the WooCommerce plugin.
+     */
+    public static function normalizePickupPointId($pickup_point_id): string
+    {
+        return strtoupper(trim((string) $pickup_point_id));
+    }
+
+    public static function isValidPickupPointId($pickup_point_id): bool
+    {
+        return (bool) preg_match('/^[A-Z0-9_-]+$/', self::normalizePickupPointId($pickup_point_id));
+    }
+
+    /**
+     * Service used to look up pickup point info: shipping method code, as in the WooCommerce plugin.
+     */
+    private function getPickupPointLookupService()
+    {
+        $shippingMethod = $this->getShippingMethod();
+
+        return ($shippingMethod ? $shippingMethod->getCode() : null)
+            ?: $this->getPostiServiceId()
+            ?: ($shippingMethod ? $shippingMethod->getServiceProvider() : null);
+    }
+
+    /**
      * @throws \Posti\PrestaShop\Postishipping\Exception\PostiBadPickupPointId
      */
     public function setPickupPointId($pickup_point_id)
     {
-        if (!$pickup_point_id || !ctype_digit($pickup_point_id)) {
+        if (!$pickup_point_id || !self::isValidPickupPointId($pickup_point_id)) {
             throw new PostiBadPickupPointId("Invalid pickup point ID");
         }
 
@@ -248,14 +274,15 @@ class PostishippingCartMeta implements JsonSerializable
         // Clear no-pickup flag
         unset($this->metaDecoded['noPickupPoint']);
 
-        // Store/update original pickup point (buyer's selection during checkout)
-        $this->metaDecoded['originalPickupPointId'] = (int) $pickup_point_id;
+        $pickup_point_id = self::normalizePickupPointId($pickup_point_id);
 
-        $this->metaDecoded['spec'][AdditionalServicePickupPoint::CODE]['pickup_point_id'] = (int) $pickup_point_id;
+        // Store/update original pickup point (buyer's selection during checkout)
+        $this->metaDecoded['originalPickupPointId'] = $pickup_point_id;
+
+        $this->metaDecoded['spec'][AdditionalServicePickupPoint::CODE]['pickup_point_id'] = $pickup_point_id;
 
         $postiApi = new PostiApi();
-        $shippingMethod = $this->getShippingMethod();
-        $serviceProvider = ($shippingMethod ? $shippingMethod->getServiceProvider() : null) ?: $this->getPostiServiceId();
+        $serviceProvider = $this->getPickupPointLookupService();
         $info = $postiApi->getPickupPointInfo($pickup_point_id, $serviceProvider);
         if (!$info) {
             \PrestaShopLogger::addLog(
@@ -592,11 +619,10 @@ class PostishippingCartMeta implements JsonSerializable
         // Fetch pickup point info for display without modifying originals
         if (in_array(AdditionalServicePickupPoint::CODE, $selectedServices)) {
             $ppId = $updatedSpec[AdditionalServicePickupPoint::CODE]['pickup_point_id'] ?? null;
-            if ($ppId && ctype_digit((string) $ppId)) {
+            if ($ppId && self::isValidPickupPointId($ppId)) {
                 $postiApi = new PostiApi();
-                $shippingMethod = $this->getShippingMethod();
-                $serviceProvider = ($shippingMethod ? $shippingMethod->getServiceProvider() : null) ?: $this->getPostiServiceId();
-                $info = $postiApi->getPickupPointInfo((string) $ppId, $serviceProvider);
+                $serviceProvider = $this->getPickupPointLookupService();
+                $info = $postiApi->getPickupPointInfo(self::normalizePickupPointId($ppId), $serviceProvider);
                 if ($info) {
                     $this->setPickupPointInfo(json_decode($info, true));
                 }
