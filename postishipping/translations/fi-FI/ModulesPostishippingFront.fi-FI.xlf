@@ -64,7 +64,7 @@
       </trans-unit>
       <trans-unit id="6311ae17c1ee52b36e68aaf4ad066387">
         <source>Other</source>
-        <target>Muu</target>
+        <target>Muu noutopiste</target>
       </trans-unit>
       <trans-unit id="15b942b571ad72e1aa4d51f2c02b6cb1">
         <source>Custom pickup address</source>
@@ -77,6 +77,26 @@
       <trans-unit id="15d7ad87ef6feab013b10dca21081a6c">
         <source>The selection of pickup points has been changed based on the address %s</source>
         <target>Noutopisteiden valikoimaa on muutettu osoitteen %s perusteella</target>
+      </trans-unit>
+      <trans-unit id="ee5c5839980b47f1893220655a3de0fb">
+        <source>Pickup point</source>
+        <target>Noutopiste</target>
+      </trans-unit>
+      <trans-unit id="27d6e93ae9563c785c8abf7b416577a1">
+        <source>Select a pickup point</source>
+        <target>Valitse noutopiste</target>
+      </trans-unit>
+      <trans-unit id="1348a3f9b58fb1ffe56a9a4d665455b8">
+        <source>Choose one of pickup points close to the address you entered</source>
+        <target>Valitse yksi noutopiste syöttämäsi osoitteen läheltä</target>
+      </trans-unit>
+      <trans-unit id="4397f6572ace7e6de84044662f4ae386">
+        <source>No pickup points were found. Check the address.</source>
+        <target>Noutopisteitä ei löytynyt. Tarkista osoite.</target>
+      </trans-unit>
+      <trans-unit id="c83fdf250e2fd0bd1bf5827b9a6151be">
+        <source>After entering, please wait for a while for the results to be received</source>
+        <target>Haun syötön jälkeen odota vähän aikaa hakutulosten saapumista</target>
       </trans-unit>
     </body>
   </file>

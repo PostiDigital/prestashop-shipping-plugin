@@ -78,6 +78,26 @@
         <source>The selection of pickup points has been changed based on the address %s</source>
         <target>The selection of pickup points has been changed based on the address %s</target>
       </trans-unit>
+      <trans-unit id="ee5c5839980b47f1893220655a3de0fb">
+        <source>Pickup point</source>
+        <target>Pickup point</target>
+      </trans-unit>
+      <trans-unit id="27d6e93ae9563c785c8abf7b416577a1">
+        <source>Select a pickup point</source>
+        <target>Select a pickup point</target>
+      </trans-unit>
+      <trans-unit id="1348a3f9b58fb1ffe56a9a4d665455b8">
+        <source>Choose one of pickup points close to the address you entered</source>
+        <target>Choose one of pickup points close to the address you entered</target>
+      </trans-unit>
+      <trans-unit id="4397f6572ace7e6de84044662f4ae386">
+        <source>No pickup points were found. Check the address.</source>
+        <target>No pickup points were found. Check the address.</target>
+      </trans-unit>
+      <trans-unit id="c83fdf250e2fd0bd1bf5827b9a6151be">
+        <source>After entering, please wait for a while for the results to be received</source>
+        <target>After entering, please wait for a while for the results to be received</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

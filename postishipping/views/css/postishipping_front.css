@@ -35,40 +35,46 @@ div[data-postishipping-wrapper] div.overlay .overlay_inner .material-icons {
     font-size: 60px
 }
 
-div[data-postishipping-wrapper] .posti-radio-wrapper {
+div[data-postishipping-wrapper] .postishipping-field-title {
+    margin: 0 0 .25rem;
+    font-weight: 600;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+div[data-postishipping-wrapper] .postishipping-radio-list {
     display: flex;
-    gap: 0.5rem;
+    flex-direction: column;
+    gap: .25rem;
+}
+
+div[data-postishipping-wrapper] .postishipping-radio-option {
+    display: flex;
+    gap: .5rem;
     align-items: flex-start;
-    margin-bottom: .5rem;
-    transition: background-color .15s ease-in-out;
+    padding: .3rem 0;
 }
 
-div[data-postishipping-wrapper] .posti-radio-wrapper:hover {
-    background-color: rgba(0, 0, 0, .05);
-}
-
-div[data-postishipping-wrapper] .posti-radio-wrapper > input[type=radio] {
+div[data-postishipping-wrapper] .postishipping-radio-option > input[type=radio] {
     margin-top: 3px;
+    flex-shrink: 0;
 }
 
-div[data-postishipping-wrapper] .posti-label {
-    display: block;
-    width: 100%;
+div[data-postishipping-wrapper] .postishipping-radio-option > label {
     margin: 0;
-    padding: 0;
+    text-align: left;
     cursor: pointer;
 }
 
-div[data-postishipping-wrapper] .posti-label > div {
-    display: flex;
-    flex-direction: column;
+div[data-postishipping-wrapper] .postishipping-help,
+div[data-postishipping-wrapper] .postishipping-no-points,
+div[data-postishipping-wrapper] .postishipping-custom-search-info {
     text-align: left;
 }
 
-div[data-postishipping-wrapper] .posti-label small {
-    color: #7a7a7a;
-    font-size: 80%;
-    font-weight: 400;
+div[data-postishipping-wrapper] .postishipping-custom-search-info {
+    font-size: .9rem;
+    font-weight: 600;
 }
 
 div[data-postishipping-wrapper] .postishipping-custom-address {
@@ -80,6 +86,8 @@ div[data-postishipping-wrapper] .postishipping-custom-address {
 div[data-postishipping-wrapper] .postishipping-custom-address .posti-custom-title {
     margin: 0;
     text-align: left;
+    text-transform: uppercase;
+    font-weight: 600;
 }
 
 div[data-postishipping-wrapper] .postishipping-custom-address textarea.posti-custom-input {
