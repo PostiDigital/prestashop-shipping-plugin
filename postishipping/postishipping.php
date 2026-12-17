@@ -72,7 +72,7 @@ class PostiShipping extends CarrierModule
     {
         $this->name = 'postishipping';
         $this->tab = 'shipping_logistics';
-        $this->version = '1.0.1';
+        $this->version = '1.1.0';
         $this->author = 'Posti';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -315,6 +315,7 @@ class PostiShipping extends CarrierModule
             'POSTISHIPPING_LABEL_SIZE',
             'POSTISHIPPING_LABEL_ADDITIONAL_INFO',
             'POSTISHIPPING_DELETE_DATA',
+            'POSTISHIPPING_LOG_REQUESTS',
             'POSTISHIPPING_STATE_REGISTERED',
             'POSTISHIPPING_EXCLUDE_NO_HS_CODE',
             'POSTISHIPPING_PALLET_TYPE',
@@ -322,6 +323,7 @@ class PostiShipping extends CarrierModule
             'POSTISHIPPING_CHECKOUT_PICKUP_LIMIT',
             'POSTISHIPPING_CHECKOUT_SHOW_TYPE',
             'POSTISHIPPING_CHECKOUT_PP_TYPE',
+            'POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS',
             'POSTISHIPPING_LATEST_VERSION',
             'POSTISHIPPING_LATEST_VERSION_URL',
             'POSTISHIPPING_LATEST_CHANGELOG',
@@ -697,17 +699,20 @@ class PostiShipping extends CarrierModule
                 $this->_html .= $this->displayConfirmation($this->trans('Settings updated', [], 'Modules.Postishipping.Admin'));
             }
         } elseif (Tools::isSubmit('submitCheckoutConfig')) {
-            $pickupLimit = (int) Tools::getValue('POSTISHIPPING_CHECKOUT_PICKUP_LIMIT', 5);
-            if ($pickupLimit < 1) {
-                $pickupLimit = 1;
+            $pickupLimit = trim((string) Tools::getValue('POSTISHIPPING_CHECKOUT_PICKUP_LIMIT', ''));
+            if (!ctype_digit($pickupLimit) || (int) $pickupLimit < 1) {
+                $this->_html .= $this->displayError($this->trans('Pickup point search limit must be a whole number greater than or equal to 1', [], 'Modules.Postishipping.Admin'));
+                return;
             }
-            Configuration::updateValue('POSTISHIPPING_CHECKOUT_PICKUP_LIMIT', $pickupLimit);
+            Configuration::updateValue('POSTISHIPPING_CHECKOUT_PICKUP_LIMIT', (int) $pickupLimit);
 
             $showAs = (string) Tools::getValue('POSTISHIPPING_CHECKOUT_SHOW_TYPE', 'menu');
             if (!in_array($showAs, ['menu', 'list'])) {
                 $showAs = 'menu';
             }
             Configuration::updateValue('POSTISHIPPING_CHECKOUT_SHOW_TYPE', $showAs);
+
+            Configuration::updateValue('POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS', (int) Tools::getValue('POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS', 1));
 
             $allowedPpTypes = ['PRIVATE_LOCKER', 'OUTDOOR_LOCKER', 'PARCEL_LOCKER', 'PICKUP_POINT'];
             $ppTypeValues = [];
@@ -739,6 +744,7 @@ class PostiShipping extends CarrierModule
 
             $this->_html .= $this->displayConfirmation($this->trans('Settings updated', [], 'Modules.Postishipping.Admin'));
         } elseif (Tools::isSubmit('submitOtherConfig')) {
+            Configuration::updateValue('POSTISHIPPING_LOG_REQUESTS', (int) Tools::getValue('POSTISHIPPING_LOG_REQUESTS', 0));
             Configuration::updateValue('POSTISHIPPING_DELETE_DATA', (int) Tools::getValue('POSTISHIPPING_DELETE_DATA', 0));
 
             $this->_html .= $this->displayConfirmation($this->trans('Settings updated', [], 'Modules.Postishipping.Admin'));
@@ -1260,6 +1266,25 @@ class PostiShipping extends CarrierModule
                         ],
                     ],
                     [
+                        'type' => 'switch',
+                        'label' => $this->trans('Show pickup point override in checkout', [], 'Modules.Postishipping.Admin'),
+                        'name' => 'POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS',
+                        'desc' => $this->trans('Allow user to use custom address for pickup point search', [], 'Modules.Postishipping.Admin'),
+                        'is_bool' => true,
+                        'values' => [
+                            [
+                                'id' => 'active_on',
+                                'value' => 1,
+                                'label' => $this->trans('Yes', [], 'Modules.Postishipping.Admin'),
+                            ],
+                            [
+                                'id' => 'active_off',
+                                'value' => 0,
+                                'label' => $this->trans('No', [], 'Modules.Postishipping.Admin'),
+                            ],
+                        ],
+                    ],
+                    [
                         'type' => 'checkbox',
                         'label' => $this->trans('Pickup points type', [], 'Modules.Postishipping.Admin'),
                         'name' => 'POSTISHIPPING_CHECKOUT_PP_TYPE',
@@ -1482,6 +1507,29 @@ class PostiShipping extends CarrierModule
                 'input' => [
                     [
                         'type' => 'switch',
+                        'label' => $this->trans('Log API requests', [], 'Modules.Postishipping.Admin'),
+                        'name' => 'POSTISHIPPING_LOG_REQUESTS',
+                        'is_bool' => true,
+                        'desc' => $this->trans(
+                            'Write API request and response data to PrestaShop logs (%path%). Use only for debugging.',
+                            ['%path%' => PostiHelper::getAdminMenuPath(['AdminAdvancedParameters', 'AdminLogs'])],
+                            'Modules.Postishipping.Admin'
+                        ),
+                        'values' => [
+                            [
+                                'id' => 'active_on',
+                                'value' => 1,
+                                'label' => $this->trans('Yes', [], 'Modules.Postishipping.Admin'),
+                            ],
+                            [
+                                'id' => 'active_off',
+                                'value' => 0,
+                                'label' => $this->trans('No', [], 'Modules.Postishipping.Admin'),
+                            ],
+                        ],
+                    ],
+                    [
+                        'type' => 'switch',
                         'label' => $this->trans('Delete module data', [], 'Modules.Postishipping.Admin'),
                         'name' => 'POSTISHIPPING_DELETE_DATA',
                         'is_bool' => true,
@@ -1667,6 +1715,7 @@ class PostiShipping extends CarrierModule
         $values = [
             'POSTISHIPPING_CHECKOUT_PICKUP_LIMIT' => Tools::getValue('POSTISHIPPING_CHECKOUT_PICKUP_LIMIT', Configuration::get('POSTISHIPPING_CHECKOUT_PICKUP_LIMIT') ?: 5),
             'POSTISHIPPING_CHECKOUT_SHOW_TYPE' => Tools::getValue('POSTISHIPPING_CHECKOUT_SHOW_TYPE', Configuration::get('POSTISHIPPING_CHECKOUT_SHOW_TYPE') ?: 'menu'),
+            'POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS' => Tools::getValue('POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS', (int) $this->isCustomPickupAddressAllowed()),
         ];
 
         foreach ($savedTypes as $ppType) {
@@ -1707,6 +1756,7 @@ class PostiShipping extends CarrierModule
     public function getOtherConfigFieldsValues()
     {
         return [
+            'POSTISHIPPING_LOG_REQUESTS' => Tools::getValue('POSTISHIPPING_LOG_REQUESTS', Configuration::get('POSTISHIPPING_LOG_REQUESTS')),
             'POSTISHIPPING_DELETE_DATA' => Tools::getValue('POSTISHIPPING_DELETE_DATA', Configuration::get('POSTISHIPPING_DELETE_DATA')),
         ];
     }
@@ -1958,6 +2008,13 @@ class PostiShipping extends CarrierModule
         return $this->configuredCarriers;
     }
 
+    public function isCustomPickupAddressAllowed(): bool
+    {
+        $value = Configuration::get('POSTISHIPPING_CHECKOUT_CUSTOM_ADDRESS');
+
+        return $value === false || (int) $value === 1;
+    }
+
     public function hookDisplayCarrierExtraContent($params)
     {
 
@@ -1994,6 +2051,7 @@ class PostiShipping extends CarrierModule
             'postiIdCarrier' => $id_carrier,
             'error' => $this->context->cookie->qaplapudoError ?? '',
             'showType' => $showType,
+            'allowCustomAddress' => $this->isCustomPickupAddressAllowed(),
         ]);
 
         $html = $this->display(__FILE__, 'views/templates/front/displayCarrierExtraContent.tpl');
@@ -2010,26 +2068,33 @@ class PostiShipping extends CarrierModule
         /** @var \Posti\PrestaShop\Postishipping\Entity\PostishippingCarrier[] */
         $carriers = $this->getConfiguredCarriers();
 
+        $allowCustomAddress = $this->isCustomPickupAddressAllowed();
+        $cartMeta = null;
+        if ($allowCustomAddress && $this->context->cart && $this->context->cart->id) {
+            /** @var \Posti\PrestaShop\Postishipping\Repository\PostishippingCartMetaRepository */
+            $cartMetaRepository = $this->get('postishipping.module.repository.cart_meta');
+            $cartMeta = $cartMetaRepository->find((int) $this->context->cart->id);
+        }
+
         $pickupCarriersConfig = [];
         foreach ($carriers as $id => $carrier) {
             if (!$carrier->hasPickupPointsEnabled()) {
                 continue;
             }
 
-            $provider = $carrier->getPostiServiceData(true)->getServiceProvider() ?? '';
+            // The API filters pickup points by service code; a provider name ("Posti") only returns Finnish points
+            $serviceData = $carrier->getPostiServiceData(true);
+            $provider = $serviceData->getCode() ?? $serviceData->getServiceProvider() ?? '';
 
             $pickupCarriersConfig[$id] = [
                 'provider' => $provider,
                 'initialized' => false,
+                'customAddress' => $cartMeta ? $cartMeta->getCustomPickupAddress((string) $provider) : '',
             ];
         }
 
-        $deliveryAddress = new Address($this->context->cart->id_address_delivery);
-        $selectedAddressParts = array_filter([trim($deliveryAddress->address1), trim($deliveryAddress->city)]);
-
         Media::addJsDef(['postishipping' => [
             'ajaxController' => $this->context->link->getModuleLink($this->name, 'ajax', ['ajax' => 1, 'token' => Tools::getToken(false)]),
-            'selectedAddress' => implode(', ', $selectedAddressParts),
             'carriersConfig' => $pickupCarriersConfig,
             'selectPickupText' => $this->trans('Select a Pickup Point', [], 'Modules.Postishipping.Front'),
             'continueText' => $this->trans('Continue', [], 'Shop.Theme.Actions'),
@@ -2084,18 +2149,14 @@ class PostiShipping extends CarrierModule
 
         // check if for this configuration exists selection
         $pickup_point_id = Tools::getValue('selected_pickup_point_' . $postiCarrier->getCarrierReference());
-        if ($pickup_point_id && (int) $carrier->id_reference === (int) $postiCarrier->getCarrierReference()) {
-            if ($pickup_point_id === 'no_pickup') {
-                $cartMeta->clearPickupPoint();
-            } else {
-                try {
-                    $metaPickupPointId = $cartMeta->getPickupPointInfo()['pickup_point_id'] ?? 0;
-                    if ((int) $pickup_point_id !== (int) $metaPickupPointId) {
-                        $cartMeta->setPickupPointId($pickup_point_id);
-                    }
-                } catch (\Throwable $th) {
-                    // if bad pickup point do nothing
+        if ($pickup_point_id && $pickup_point_id !== 'other' && (int) $carrier->id_reference === (int) $postiCarrier->getCarrierReference()) {
+            try {
+                $metaPickupPointId = $cartMeta->getPickupPointInfo()['pickup_point_id'] ?? '';
+                if (PostishippingCartMeta::normalizePickupPointId($pickup_point_id) !== PostishippingCartMeta::normalizePickupPointId($metaPickupPointId)) {
+                    $cartMeta->setPickupPointId($pickup_point_id);
                 }
+            } catch (\Throwable $th) {
+                // if bad pickup point do nothing
             }
         }
 
@@ -2652,9 +2713,13 @@ class PostiShipping extends CarrierModule
     }
 
     /** FOR AJAX calls */
-    public function getPickupPoints($id_cart, $provider, $address)
+    public function getPickupPoints($id_cart, $provider, $customAddress = '')
     {
-        if (!$address || !Validate::isAddress($address)) {
+        $allowCustomAddress = $this->isCustomPickupAddressAllowed();
+        $customAddress = $allowCustomAddress ? trim((string) $customAddress) : '';
+        $isCustomSearch = $customAddress !== '';
+
+        if ($isCustomSearch && !Validate::isAddress($customAddress)) {
             throw new PostiGenericException($this->trans('Not a valid address search', [], 'Modules.Postishipping.Front'));
         }
 
@@ -2676,15 +2741,28 @@ class PostiShipping extends CarrierModule
         }
 
         $postiApi = new PostiApi();
+        $ppTypeFilter = $ppTypes ? implode(',', $ppTypes) : null;
 
-        if ($ppTypes) {
-            $ppTypeFilter = implode(',', $ppTypes);
-            $list = $postiApi->getPickupPointsByAddress($provider, $address, $limit, $ppTypeFilter);
-            if (!is_array($list)) {
-                $list = [];
-            }
+        if ($isCustomSearch) {
+            $list = $postiApi->getPickupPointsByAddressText($provider, $customAddress, $limit, $ppTypeFilter);
         } else {
-            $list = $postiApi->getPickupPointsByAddress($provider, $address, $limit);
+            $cart = new Cart((int) $id_cart);
+            $deliveryAddress = new Address((int) $cart->id_address_delivery);
+            $list = [];
+            if (Validate::isLoadedObject($deliveryAddress)) {
+                $list = $postiApi->getPickupPointsByAddress(
+                    $provider,
+                    (string) $deliveryAddress->postcode,
+                    (string) $deliveryAddress->address1,
+                    (string) Country::getIsoById((int) $deliveryAddress->id_country),
+                    $limit,
+                    $ppTypeFilter
+                );
+            }
+        }
+
+        if (!is_array($list)) {
+            $list = [];
         }
 
         /** @var \Posti\PrestaShop\Postishipping\Repository\PostishippingCartMetaRepository */
@@ -2710,14 +2788,35 @@ class PostiShipping extends CarrierModule
             $cartMetaRepository->updateGeneral($cartMeta);
         }
 
+        // Remember custom search address so it is restored when buyer returns to the shipping step
+        if ($cartMeta->getCustomPickupAddress($provider) !== $customAddress) {
+            try {
+                $cartMeta->setCustomPickupAddress($provider, $customAddress);
+                $cartMetaRepository->updateGeneral($cartMeta);
+            } catch (\Throwable $th) {
+                PrestaShopLogger::addLog('PostiShipping getPickupPoints: failed to save custom pickup address: ' . $th->getMessage(), 3, $th->getCode(), 'PostiShipping', 0, true);
+            }
+        }
+
         $selectedPP = $cartMeta->getPickupPointInfo();
 
         $foundSelected = false;
         if ($selectedPP) {
-            foreach ($list ?? [] as $point) {
-                if ((int) $point->pickup_point_id === (int) $selectedPP['pickup_point_id']) {
+            foreach ($list as $point) {
+                if (PostishippingCartMeta::normalizePickupPointId($point->pickup_point_id) === PostishippingCartMeta::normalizePickupPointId($selectedPP['pickup_point_id'])) {
                     $foundSelected = true;
                     break;
+                }
+            }
+
+            // Selected point is no longer offered: forget it, otherwise keep showing it as an extra option
+            if (!$foundSelected) {
+                try {
+                    $cartMeta->resetPickupPointSelection();
+                    $cartMetaRepository->updateGeneral($cartMeta);
+                    $selectedPP = null;
+                } catch (\Throwable $th) {
+                    PrestaShopLogger::addLog('PostiShipping getPickupPoints: failed to reset selected pickup point: ' . $th->getMessage(), 3, $th->getCode(), 'PostiShipping', 0, true);
                 }
             }
         }
@@ -2732,7 +2831,11 @@ class PostiShipping extends CarrierModule
             'idReference' => $cartMeta->getCarrierReferenceId(),
             'error' => '',
             'showType' => $showType,
-            'noPickupPointSelected' => $cartMeta->hasNoPickupPoint(),
+            'isCustomSearch' => $isCustomSearch,
+            'allowCustomAddress' => $allowCustomAddress,
+            'customSearchMessage' => $isCustomSearch
+                ? $this->trans('The selection of pickup points has been changed based on the address %s', ['"' . $customAddress . '"'], 'Modules.Postishipping.Front')
+                : '',
         ]);
 
         return $this->fetch(

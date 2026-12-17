@@ -628,7 +628,7 @@ const POSTISHIPPING_ADMIN_ORDER = {
             data: {
                 address: addressInput,
                 id_cart: postishipping.cartMeta.id_cart,
-                provider: postishipping.shippingMethod.values.service_provider,
+                provider: postishipping.shippingMethod.values.shipping_method_code || postishipping.shippingMethod.values.service_provider,
                 action: 'searchPP'
             },
             beforeSend: function () {
