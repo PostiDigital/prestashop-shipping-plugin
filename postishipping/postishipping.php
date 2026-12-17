@@ -2068,6 +2068,14 @@ class PostiShipping extends CarrierModule
         /** @var \Posti\PrestaShop\Postishipping\Entity\PostishippingCarrier[] */
         $carriers = $this->getConfiguredCarriers();
 
+        $allowCustomAddress = $this->isCustomPickupAddressAllowed();
+        $cartMeta = null;
+        if ($allowCustomAddress && $this->context->cart && $this->context->cart->id) {
+            /** @var \Posti\PrestaShop\Postishipping\Repository\PostishippingCartMetaRepository */
+            $cartMetaRepository = $this->get('postishipping.module.repository.cart_meta');
+            $cartMeta = $cartMetaRepository->find((int) $this->context->cart->id);
+        }
+
         $pickupCarriersConfig = [];
         foreach ($carriers as $id => $carrier) {
             if (!$carrier->hasPickupPointsEnabled()) {
@@ -2081,6 +2089,7 @@ class PostiShipping extends CarrierModule
             $pickupCarriersConfig[$id] = [
                 'provider' => $provider,
                 'initialized' => false,
+                'customAddress' => $cartMeta ? $cartMeta->getCustomPickupAddress((string) $provider) : '',
             ];
         }
 
@@ -2779,6 +2788,16 @@ class PostiShipping extends CarrierModule
             $cartMetaRepository->updateGeneral($cartMeta);
         }
 
+        // Remember custom search address so it is restored when buyer returns to the shipping step
+        if ($cartMeta->getCustomPickupAddress($provider) !== $customAddress) {
+            try {
+                $cartMeta->setCustomPickupAddress($provider, $customAddress);
+                $cartMetaRepository->updateGeneral($cartMeta);
+            } catch (\Throwable $th) {
+                PrestaShopLogger::addLog('PostiShipping getPickupPoints: failed to save custom pickup address: ' . $th->getMessage(), 3, $th->getCode(), 'PostiShipping', 0, true);
+            }
+        }
+
         $selectedPP = $cartMeta->getPickupPointInfo();
 
         $foundSelected = false;
@@ -2787,6 +2806,17 @@ class PostiShipping extends CarrierModule
                 if (PostishippingCartMeta::normalizePickupPointId($point->pickup_point_id) === PostishippingCartMeta::normalizePickupPointId($selectedPP['pickup_point_id'])) {
                     $foundSelected = true;
                     break;
+                }
+            }
+
+            // Selected point is no longer offered: forget it, otherwise keep showing it as an extra option
+            if (!$foundSelected) {
+                try {
+                    $cartMeta->resetPickupPointSelection();
+                    $cartMetaRepository->updateGeneral($cartMeta);
+                    $selectedPP = null;
+                } catch (\Throwable $th) {
+                    PrestaShopLogger::addLog('PostiShipping getPickupPoints: failed to reset selected pickup point: ' . $th->getMessage(), 3, $th->getCode(), 'PostiShipping', 0, true);
                 }
             }
         }
