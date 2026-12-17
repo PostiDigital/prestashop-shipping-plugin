@@ -144,9 +144,12 @@
             return;
         }
         if (!postishipping.carriersConfig[cid].initialized) {
-            postishipping.carriersConfig[cid].customAddress = '';
+            // Custom address saved in cart is restored when returning to this step
+            const customAddress = postishipping.carriersConfig[cid].customAddress || '';
+            postishipping.carriersConfig[cid].customAddress = customAddress;
+            $(`#postishipping-wrapper-${cid} [data-postishipping-custom-input]`).val(customAddress);
             postishipping.initCustomAddress(cid);
-            postishipping.getPickupPoints(cid);
+            postishipping.getPickupPoints(cid, customAddress);
             postishipping.carriersConfig[cid].initialized = true;
         }
     };

@@ -1,6 +1,6 @@
-{* When list is built from custom pickup address, "Other" stays selected so the custom address field remains visible *}
+{* In custom address search "Other" is selected unless the saved pickup point is in the list *}
 {$selectedId = null}
-{if !$isCustomSearch && $selectedPP}
+{if $selectedPP && (!$isCustomSearch || $foundSelectedInList)}
     {$selectedId = $selectedPP.pickup_point_id}
 {/if}
 {$showSelectedOutside = (!$isCustomSearch && !$foundSelectedInList && $selectedPP)}
@@ -19,7 +19,7 @@
                 <option value="{$pickup->pickup_point_id|escape:'html':'UTF-8'}" data-point-type="{$pickup->point_type|default:''|escape:'html':'UTF-8'}" {if $selectedId && $pickup->pickup_point_id == $selectedId}selected="selected"{/if}>{$pickup->name|escape:'html':'UTF-8'} ({$pickup->street_address|escape:'html':'UTF-8'})</option>
             {/foreach}
             {if $allowCustomAddress}
-                <option value="other" {if $isCustomSearch}selected="selected"{/if}>{l s='Other' d='Modules.Postishipping.Front'}</option>
+                <option value="other" {if $isCustomSearch && !$selectedId}selected="selected"{/if}>{l s='Other' d='Modules.Postishipping.Front'}</option>
             {/if}
         </select>
     {else}
@@ -41,7 +41,7 @@
             {if $allowCustomAddress}
                 {$elementId = "posti_other_`$uniqueIdSuffix`"}
                 <div class="postishipping-radio-option">
-                    <input type="radio" name="selected_pickup_point_{$idReference}" id="{$elementId}" value="other" {if $isCustomSearch}checked="checked"{/if}/>
+                    <input type="radio" name="selected_pickup_point_{$idReference}" id="{$elementId}" value="other" {if $isCustomSearch && !$selectedId}checked="checked"{/if}/>
                     <label for="{$elementId}">{l s='Other' d='Modules.Postishipping.Front'}</label>
                 </div>
             {/if}
