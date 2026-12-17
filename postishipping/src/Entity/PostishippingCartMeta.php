@@ -374,6 +374,21 @@ class PostishippingCartMeta implements JsonSerializable
         return $this;
     }
 
+    /**
+     * Forgets the selected pickup point, keeping the 2106 service.
+     */
+    public function resetPickupPointSelection()
+    {
+        unset($this->metaDecoded['spec'][AdditionalServicePickupPoint::CODE]['pickup_point_id']);
+        $this->metaDecoded['pickupPointInfo'] = [];
+        unset($this->metaDecoded['originalPickupPointId']);
+        unset($this->metaDecoded['originalPickupPointInfo']);
+
+        $this->encodeMeta();
+
+        return $this;
+    }
+
     public function hasNoPickupPoint(): bool
     {
         return !empty($this->metaDecoded['noPickupPoint']);

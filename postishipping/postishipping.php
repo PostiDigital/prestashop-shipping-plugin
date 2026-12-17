@@ -2789,6 +2789,17 @@ class PostiShipping extends CarrierModule
                     break;
                 }
             }
+
+            // Selected point is no longer offered: forget it, otherwise keep showing it as an extra option
+            if (!$foundSelected) {
+                try {
+                    $cartMeta->resetPickupPointSelection();
+                    $cartMetaRepository->updateGeneral($cartMeta);
+                    $selectedPP = null;
+                } catch (\Throwable $th) {
+                    PrestaShopLogger::addLog('PostiShipping getPickupPoints: failed to reset selected pickup point: ' . $th->getMessage(), 3, $th->getCode(), 'PostiShipping', 0, true);
+                }
+            }
         }
 
         $showType = Configuration::get('POSTISHIPPING_CHECKOUT_SHOW_TYPE') ?: 'menu';
